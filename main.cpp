@@ -6,7 +6,8 @@
 using namespace std;
 
 
-void maketable(int chastot[], int a[], int b[], const string &text , int len){
+void maketable(int chastot[], int a[], int b[], const string &text){
+    int len = text.length();
     for (int i = 0; i<256;i++){
         chastot[i] = 0;
         a[i] = 0;
@@ -26,8 +27,23 @@ void maketable(int chastot[], int a[], int b[], const string &text , int len){
     }
 }
 
+unsigned long long encode(cosnt string &text , int a[], int b[], int overall){
+    unsigned long long l = 0;
+    unsigned long long h = 1000000000;
+    int len = text.length();
+
+    for (int i = 0; i < len; i++){
+        unsigned char c = text[i];
+        unsigned long long range = h - l;
+        unsigned long long newl = l + (unsigned long long)a[c] * range / overall;
+        unsigned long long newh = l + (unsigned long long)b[c] * range / overall;
+        l = newl;
+        h = newh;
+    }
+    return l;
 
 
+}
 int main(){
 
 }
