@@ -43,6 +43,32 @@ unsigned long long encode(cosnt string &text , int a[], int b[], int overall){
     return l;
 
 
+
+string decode(unsigned long long value, int chastot[], int a[], int b[], int overall, int length) {
+    unsigned long long l = 0;
+    unsigned long long h = 1000000000;
+    string result = "";
+    for (int i = 0; i < length; i++) {
+        unsigned long long range = h - l;
+        unsigned char found = 0;
+        for (int c = 0; c < 256; c++) {
+            if (chastot[c] == 0) {
+                continue;}
+            unsigned long long newl = l + (unsigned long long)a[c] * range / overall;
+            unsigned long long newh = l + (unsigned long long)b[c] * range / overall;
+            if (newl <= value && value < newh) {
+                found = c;
+                l = newl;
+                h = newh;
+                break;
+            }
+        }
+        result += found;
+    }
+    return result;
+}
+
+
 }
 int main(){
 
