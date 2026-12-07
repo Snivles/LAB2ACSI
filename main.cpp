@@ -162,41 +162,36 @@ bool decode(string &inputpath, string &outputpath){
     fread(chastot, sizeof(int), 256, inputfile);
     fread(&len, sizeof(int), 1, inputfile);
 
+    fseek(inputfile, 0, SEEK_END);
+    int filesize = ftell(inputfile);
+    int headersize = 256 * sizeof(int) + sizeof(int);
+    int datasize = filesize - headersize;
+    fseek(inputfile, headersize, SEEK_SET);
+    unsigned char *inputdata = new unsigned char[datasize];
+    fread(inputdata, 1, datasize, inputfile);
+    fclose(inputfile);
 
-
-
+    int totalbits = datasize * 8;
+    int a[256];
+    int b[256];
+    int pos = 0;
+    for (int i = 0; i < 256; i++) {
+        if (chastot[i] > 0) {
+            a[i] = pos;
+            b[i] = pos + chastot[i];
+            pos = b[i];
+        } else {
+            a[i] = 0;
+            b[i] = 0;
+        }
+    }
+    int total = len;
+    unsigned long long l = 0;
+    unsigned long long h = 4294967295;
     return 1;
 }
 
 
-
-
-string decode(unsigned long long value, int chastot[], int a[], int b[], int overall, int length) {
-    unsigned long long l = 0;
-    unsigned long long h = 1000000000;
-    string result = "";
-    for (int i = 0; i < length; i++) {
-        unsigned long long range = h - l;
-        unsigned char found = 0;
-        for (int c = 0; c < 256; c++) {
-            if (chastot[c] == 0) {
-                continue;}
-            unsigned long long newl = l + (unsigned long long)a[c] * range / overall;
-            unsigned long long newh = l + (unsigned long long)b[c] * range / overall;
-            if (newl <= value && value < newh) {
-                found = c;
-                l = newl;
-                h = newh;
-                break;
-            }
-        }
-        result += found;
-    }
-    return result;
-}
-
-
-}
 int main(){
 
 }
