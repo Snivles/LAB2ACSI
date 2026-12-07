@@ -32,10 +32,10 @@ void writebit(unsigned char res[], int &bitposition, int bit){
     int bytepos = bitposition / 8;
     int bitinbyte = 7 - (bitposition % 8);
     if (bit==1){
-        result[bytepos] |= (1 << bitinbyte);
+        res[bytepos] |= (1 << bitinbyte);
     }
     else{
-        result[bytepos] &= ~(1 << bitinbyte);
+        res[bytepos] &= ~(1 << bitinbyte);
     }
     bitposition++;
 }
@@ -66,7 +66,7 @@ bool encode(string &inputpath, string &outputpath){
     int chastot[256];
     int a[256];
     int b[256];
-    maketable(chastot,a,b,len);
+    maketable(chastot,a,b,text);
     int overall = len;
 
 
@@ -74,13 +74,13 @@ bool encode(string &inputpath, string &outputpath){
     unsigned long long h = 4294967295;
 
     int countbits = len * 8 + 100;
-    int countbytes = (countbits-7)/8;
+    int countbytes = (countbits+7)/8;
     unsigned char *encoded = new unsigned char[countbytes];
     for (int i = 0; i < countbytes;i++){
         encoded[i] = 0;
     }
 
-    int totalbits=0
+    int totalbits=0;
     int bitstofollow =0;
 
     for (int i = 0; i < len; i++){
@@ -121,7 +121,7 @@ bool encode(string &inputpath, string &outputpath){
 
     }
     bitstofollow++;
-    if (low < 1073741824) {
+    if (l < 1073741824) {
         writebit(encoded, totalbits, 0);
         for (int j = 0; j < bitstofollow; j++) {
             writebit(encoded, totalbits, 1);
@@ -151,6 +151,17 @@ bool encode(string &inputpath, string &outputpath){
 
     return true;
 }
+
+
+int readbit(unsigned char text[], int bitposition) {
+    int byteposition = bitposition / 8;
+    int bitinbyte = 7 - (bitposition % 8);
+    return (text[byteposition] >> bitinbyte) & 1;
+}
+
+
+
+
 bool decode(string &inputpath, string &outputpath){
     FILE* inputfile = fopen(inputpath.c_str(), "r");
     if (inputfile == NULL) {
@@ -185,13 +196,74 @@ bool decode(string &inputpath, string &outputpath){
             b[i] = 0;
         }
     }
-    int total = len;
+    int overall = len;
     unsigned long long l = 0;
     unsigned long long h = 4294967295;
+    unsigned long long value = 0;
+
+    for (int i = 0; i < 32; i++) {
+        value = (value << 1) | readbit(inputdata, i);
+    }
+
+    int bindex = 32;
+    string result = "";
+    for (int i = 0; i < len; i++){
+        unsigned long long range = h - l + 1;
+        unsigned long long symbolpos = (value - l + 1) * overall / range;
+
+        unsigned char symbol = 0;
+        for (int j = 0; j < 256; j++) {
+            if (chastot[j] > 0 && symbolpos >= a[j] && symbolpos < b[j]) {
+                symbol = j;
+                break;
+            }
+        }
+
+        result += symbol;        
+
+        unsigned long long newl = l + (unsigned long long)a[symbol] * range / overall;
+        unsigned long long newh = l + (unsigned long long)b[symbol] * range / overall - 1;
+
+        l = newl;
+        h = newh;
+    }
+
+
     return 1;
 }
 
 
 int main(){
+    string input = "testinput.txt";
+    string compressed = "testcompressed.bin";
 
+    FILE* f = fopen(input.c_str(), "w");
+    fprintf(f, "hello world hello world hello world test compression algorithm");
+    fclose(f);
+
+    if (!encode(input, compressed)) {
+        cout << "encode failed" << endl;
+        return 1;
+    }
+    FILE* f1 = fopen(input.c_str(), "r");
+    if (f1 == NULL){
+        cout << "error opening file" << endl;
+        return 1;
+    }
+    fseek(f1,0,SEEK_END);
+    FILE* f2 = fopen(compressed.c_str(), "r");
+    fseek(f2, 0, SEEK_END);
+
+    int size = ftell(f1);
+    int compressedsize = ftell(f2);
+    int headersize = 256 * sizeof(int) + sizeof(int);
+    int textsize = compressedsize - headersize;
+
+    fclose(f1);
+    fclose(f2);
+    cout << "First size: "<<size << endl;
+    cout << "Compressed size: "<<compressedsize << endl;
+    cout << "Header size: "<< headersize<< endl;
+    cout << "text size: " << textsize << endl;
+    return 0;
 }
