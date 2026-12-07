@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string>
 #include <cstring>
-
+#include <fstream>
 using namespace std;
 
 
@@ -27,7 +27,27 @@ void maketable(int chastot[], int a[], int b[], const string &text){
     }
 }
 
-unsigned long long encode(cosnt string &text , int a[], int b[], int overall){
+void encode(string &inputpath, string &outputpath){
+    FILE* inputfile = fopen(inputpath.c_str(), "r");
+    if (inputfile == NULL) {
+        cout << "error with open file " << inputpath << endl;
+        return false;
+    }
+    fseek(inputfile, 0, SEEK_END);
+    int filesize = ftell(inputfile);
+    fseek(inputfile, 0, SEEK_SET);
+    char* buffer = new char[filesize + 1];
+    int bytesread = fread(buffer, 1, filesize, inputfile);
+    buffer[bytesread] = '\0';
+    fclose(inputfile);
+
+    
+
+
+
+
+
+
     unsigned long long l = 0;
     unsigned long long h = 1000000000;
     int len = text.length();
