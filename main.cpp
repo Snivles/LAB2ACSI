@@ -150,9 +150,27 @@ bool encode(string &inputpath, string &outputpath){
     delete[] encoded;
 
     return true;
-
-
 }
+bool decode(string &inputpath, string &outputpath){
+    FILE* inputfile = fopen(inputpath.c_str(), "r");
+    if (inputfile == NULL) {
+        cout << "error with open file " << inputpath << endl;
+        return false;
+    }
+    int chastot[256];
+    int len;
+    fread(chastot, sizeof(int), 256, inputfile);
+    fread(&len, sizeof(int), 1, inputfile);
+
+
+
+
+    return 1;
+}
+
+
+
+
 string decode(unsigned long long value, int chastot[], int a[], int b[], int overall, int length) {
     unsigned long long l = 0;
     unsigned long long h = 1000000000;
