@@ -251,7 +251,13 @@ int main(){
         return 1;
     }
     fseek(f1,0,SEEK_END);
+    
     FILE* f2 = fopen(compressed.c_str(), "r");
+        if (f2 == NULL){
+        cout << "error opening compressed file" << endl;
+        return 1;
+    }
+
     fseek(f2, 0, SEEK_END);
 
     int size = ftell(f1);
