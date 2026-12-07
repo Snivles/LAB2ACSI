@@ -28,7 +28,7 @@ void maketable(int chastot[], int a[], int b[], const string &text){
 }
 
 
-void write_bit(unsigned char res[], int &bitposition, int bit){
+void writebit(unsigned char res[], int &bitposition, int bit){
     int bytepos = bitposition / 8;
     int bitinbyte = 7 - (bitposition % 8);
     if (bit==1){
@@ -80,7 +80,8 @@ bool encode(string &inputpath, string &outputpath){
         encoded[i] = 0;
     }
 
-
+    int totalbits=0
+    int bitstofollow =0;
 
     for (int i = 0; i < len; i++){
         unsigned char symbol  = text[i];
@@ -89,13 +90,69 @@ bool encode(string &inputpath, string &outputpath){
         unsigned long long newh = l + (unsigned long long)b[symbol] * range / overall-1;
         l = newl;
         h = newh;
-
+        while(true){
+            if (h < 2147483648){
+                writebit(encoded,totalbits,0);
+                for(int j =0;j < bitstofollow;j++){
+                    writebit(encoded,totalbits,1);
+                }
+                bitstofollow=0;
+                l = l<<1;
+                h = (h<<1)|1;
+            }
+            else if (l >=2147483648){
+                writebit(encoded, totalbits, 1);
+                for (int j = 0; j < bitstofollow; j++) {
+                    writebit(encoded, totalbits, 0);
+                }
+                bitstofollow = 0;
+                l = (l - 2147483648) << 1;
+                h = ((h - 2147483648) << 1) | 1;
+            }
+            else if (l >= 1073741824 && h < 3221225472){
+                bitstofollow++;
+                l = (l - 1073741824) << 1;
+                h = ((h - 1073741824) << 1) | 1;
+            }
+            else{
+                break;
+            }
+        }
 
     }
-    return l;
+    bitstofollow++;
+    if (low < 1073741824) {
+        writebit(encoded, totalbits, 0);
+        for (int j = 0; j < bitstofollow; j++) {
+            writebit(encoded, totalbits, 1);
+        }
+    } else {
+        writebit(encoded, totalbits, 1);
+        for (int j = 0; j < bitstofollow; j++) {
+            writebit(encoded, totalbits, 0);
+        }
+    }
+
+    int compressedbytes = (totalbits + 7) / 8;
+
+    FILE* outputfile = fopen(outputpath.c_str(), "w");
+    if (outputfile == NULL) {
+        cout << "error with create file " << outputpath << endl;
+        delete[] encoded;
+        return false;
+    }
+
+    fwrite(chastot, sizeof(int), 256, outputfile);
+    fwrite(&len, sizeof(int), 1, outputfile);
+    fwrite(encoded, 1, compressedbytes, outputfile);
+
+    fclose(outputfile);
+    delete[] encoded;
+
+    return true;
 
 
-
+}
 string decode(unsigned long long value, int chastot[], int a[], int b[], int overall, int length) {
     unsigned long long l = 0;
     unsigned long long h = 1000000000;
