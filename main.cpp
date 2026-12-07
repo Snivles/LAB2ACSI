@@ -27,7 +27,20 @@ void maketable(int chastot[], int a[], int b[], const string &text){
     }
 }
 
-void encode(string &inputpath, string &outputpath){
+
+void write_bit(unsigned char res[], int &bitposition, int bit){
+    int bytepos = bitposition / 8;
+    int bitinbyte = 7 - (bitposition % 8);
+    if (bit==1){
+        result[bytepos] |= (1 << bitinbyte);
+    }
+    else{
+        result[bytepos] &= ~(1 << bitinbyte);
+    }
+    bitposition++;
+}
+
+bool encode(string &inputpath, string &outputpath){
     FILE* inputfile = fopen(inputpath.c_str(), "r");
     if (inputfile == NULL) {
         cout << "error with open file " << inputpath << endl;
@@ -41,24 +54,43 @@ void encode(string &inputpath, string &outputpath){
     buffer[bytesread] = '\0';
     fclose(inputfile);
 
-    
+    string text(buffer, bytesread);
+    delete[] buffer;
 
+    int len = text.length();
+    if (len == 0) {
+        cout << "File is empty" << endl;
+        return false;
+    }
 
-
-
+    int chastot[256];
+    int a[256];
+    int b[256];
+    maketable(chastot,a,b,len);
+    int overall = len;
 
 
     unsigned long long l = 0;
-    unsigned long long h = 1000000000;
-    int len = text.length();
+    unsigned long long h = 4294967295;
+
+    int countbits = len * 8 + 100;
+    int countbytes = (countbits-7)/8;
+    unsigned char *encoded = new unsigned char[countbytes];
+    for (int i = 0; i < countbytes;i++){
+        encoded[i] = 0;
+    }
+
+
 
     for (int i = 0; i < len; i++){
-        unsigned char c = text[i];
-        unsigned long long range = h - l;
-        unsigned long long newl = l + (unsigned long long)a[c] * range / overall;
-        unsigned long long newh = l + (unsigned long long)b[c] * range / overall;
+        unsigned char symbol  = text[i];
+        unsigned long long range = h - l+1;
+        unsigned long long newl = l + (unsigned long long)a[symbol] * range / overall;
+        unsigned long long newh = l + (unsigned long long)b[symbol] * range / overall-1;
         l = newl;
         h = newh;
+
+
     }
     return l;
 
