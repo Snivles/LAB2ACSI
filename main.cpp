@@ -153,7 +153,10 @@ bool encode(string &inputpath, string &outputpath){
 }
 
 
-int readbit(unsigned char text[], int bitposition) {
+int readbit(unsigned char text[], int bitposition, int overallbits) {
+    if (bitposition >= overallbits){
+        return 0;
+    }
     int byteposition = bitposition / 8;
     int bitinbyte = 7 - (bitposition % 8);
     return (text[byteposition] >> bitinbyte) & 1;
@@ -202,14 +205,14 @@ bool decode(string &inputpath, string &outputpath){
     unsigned long long value = 0;
 
     for (int i = 0; i < 32; i++) {
-        value = (value << 1) | readbit(inputdata, i);
+        value = (value << 1) | readbit(inputdata, i, totalbits);
     }
 
     int bindex = 32;
     string result = "";
     for (int i = 0; i < len; i++){
         unsigned long long range = h - l + 1;
-        unsigned long long symbolpos = (value - l + 1) * overall / range;
+        unsigned long long symbolpos = ((value - l + 1) * overall-1) / range;
 
         unsigned char symbol = 0;
         for (int j = 0; j < 256; j++) {
@@ -231,7 +234,7 @@ bool decode(string &inputpath, string &outputpath){
                 l = l << 1;
                 h = (h << 1) | 1;
                 if (bindex < totalbits)
-                    value = (value << 1) | readbit(inputdata, bindex);
+                    value = (value << 1) | readbit(inputdata, bindex, totalbits);
                 else
                     value = value << 1;
                 bindex++;
@@ -240,7 +243,7 @@ bool decode(string &inputpath, string &outputpath){
                 l = (l - 2147483648) << 1;
                 h = ((h - 2147483648) << 1) | 1;
                 if (bindex < totalbits){
-                    value = ((value - 2147483648) << 1) | readbit(inputdata, bindex);
+                    value = ((value - 2147483648) << 1) | readbit(inputdata, bindex, totalbits);
                 }
                 else{
                     value = (value - 2147483648) << 1;
@@ -251,7 +254,7 @@ bool decode(string &inputpath, string &outputpath){
                 l = (l - 1073741824) << 1;
                 h = ((h - 1073741824) << 1) | 1;
                 if (bindex < totalbits){
-                    value = ((value - 1073741824) << 1) | readbit(inputdata, bindex);
+                    value = ((value - 1073741824) << 1) | readbit(inputdata, bindex, totalbits);
                 }
                 else{
                     value = (value - 1073741824) << 1;
