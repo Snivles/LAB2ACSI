@@ -226,10 +226,55 @@ bool decode(string &inputpath, string &outputpath){
 
         l = newl;
         h = newh;
+        while (true) {
+            if (h < 2147483648) {
+                l = l << 1;
+                h = (h << 1) | 1;
+                if (bindex < totalbits)
+                    value = (value << 1) | readbit(inputdata, bindex);
+                else
+                    value = value << 1;
+                bindex++;
+            }
+            else if (l >= 2147483648) {
+                l = (l - 2147483648) << 1;
+                h = ((h - 2147483648) << 1) | 1;
+                if (bindex < totalbits){
+                    value = ((value - 2147483648) << 1) | readbit(inputdata, bindex);
+                }
+                else{
+                    value = (value - 2147483648) << 1;
+                }
+                bindex++;
+            }
+            else if (l >= 1073741824 && h < 3221225472) {
+                l = (l - 1073741824) << 1;
+                h = ((h - 1073741824) << 1) | 1;
+                if (bindex < totalbits){
+                    value = ((value - 1073741824) << 1) | readbit(inputdata, bindex);
+                }
+                else{
+                    value = (value - 1073741824) << 1;
+                }
+                bindex++;
+            }
+            else {
+                break;
+            }
+        }
     }
+    FILE* outputfile = fopen(outputpath.c_str(), "w");
+    if (outputfile == NULL) {
+        cout << "error with create file " << outputpath << endl;
+        delete[] inputdata;
+        return false;
+    }
+    fwrite(result.c_str(), 1, result.length(), outputfile);
+    fclose(outputfile);
+    delete[] inputdata;
+    cout << "decode: " << result.length() << endl;
 
-
-    return 1;
+    return true;
 }
 
 
