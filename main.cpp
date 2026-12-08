@@ -233,34 +233,19 @@ bool decode(string &inputpath, string &outputpath){
             if (h < 2147483648) {
                 l = l << 1;
                 h = (h << 1) | 1;
-                if (bindex < totalbits){
-                    value = (value << 1) | readbit(inputdata, bindex, totalbits);
-                }
-                else{
-                    value = value << 1;
-                }
+                value = (value << 1) | readbit(inputdata, bindex, totalbits);
                 bindex++;
             }
             else if (l >= 2147483648) {
                 l = (l - 2147483648) << 1;
                 h = ((h - 2147483648) << 1) | 1;
-                if (bindex < totalbits){
-                    value = ((value - 2147483648) << 1) | readbit(inputdata, bindex, totalbits);
-                }
-                else{
-                    value = (value - 2147483648) << 1;
-                }
+                value = ((value- 2147483648) << 1) | readbit(inputdata, bindex, totalbits);
                 bindex++;
             }
             else if (l >= 1073741824 && h < 3221225472) {
                 l = (l - 1073741824) << 1;
                 h = ((h - 1073741824) << 1) | 1;
-                if (bindex < totalbits){
-                    value = ((value - 1073741824) << 1) | readbit(inputdata, bindex, totalbits);
-                }
-                else{
-                    value = (value - 1073741824) << 1;
-                }
+                value = ((value- 1073741824) << 1) | readbit(inputdata, bindex, totalbits);
                 bindex++;
             }
             else {
