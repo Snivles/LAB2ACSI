@@ -233,10 +233,12 @@ bool decode(string &inputpath, string &outputpath){
             if (h < 2147483648) {
                 l = l << 1;
                 h = (h << 1) | 1;
-                if (bindex < totalbits)
+                if (bindex < totalbits){
                     value = (value << 1) | readbit(inputdata, bindex, totalbits);
-                else
+                }
+                else{
                     value = value << 1;
+                }
                 bindex++;
             }
             else if (l >= 2147483648) {
@@ -275,8 +277,6 @@ bool decode(string &inputpath, string &outputpath){
     fwrite(result.c_str(), 1, result.length(), outputfile);
     fclose(outputfile);
     delete[] inputdata;
-    cout << "decode: " << result.length() << endl;
-
     return true;
 }
 
@@ -284,6 +284,7 @@ bool decode(string &inputpath, string &outputpath){
 int main(){
     string input = "testinput.txt";
     string compressed = "testcompressed.bin";
+    string restored = "testrestored.txt";
 
     FILE* f = fopen(input.c_str(), "w");
     fprintf(f, "hello world hello world hello world test compression algorithm");
@@ -293,6 +294,13 @@ int main(){
         cout << "encode failed" << endl;
         return 1;
     }
+
+    if (!decode(compressed, restored)) {
+        cout << "decode failed" << endl;
+        return 1;
+    }
+
+
     FILE* f1 = fopen(input.c_str(), "r");
     if (f1 == NULL){
         cout << "error opening file" << endl;
@@ -308,16 +316,28 @@ int main(){
 
     fseek(f2, 0, SEEK_END);
 
+
+    FILE* f3 = fopen(restored.c_str(), "r");
+    if (f3 == NULL){
+        cout << "error opening restored file" << endl;
+        return 1;
+    }
+    fseek(f3, 0, SEEK_END);
+
+
     int size = ftell(f1);
     int compressedsize = ftell(f2);
+    int restoredsize = ftell(f3);
     int headersize = 256 * sizeof(int) + sizeof(int);
     int textsize = compressedsize - headersize;
 
     fclose(f1);
     fclose(f2);
-    cout << "First size: "<<size << endl;
-    cout << "Compressed size: "<<compressedsize << endl;
-    cout << "Header size: "<< headersize<< endl;
+    fclose(f3);
+    cout << "first size: "<<size << endl;
+    cout << "compressed size: "<<compressedsize << endl;
+    cout << "restored size: "<<restoredsize << endl;
+    cout << "header size: "<< headersize<< endl;
     cout << "text size: " << textsize << endl;
     return 0;
 }
