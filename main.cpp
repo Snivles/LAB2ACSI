@@ -3,6 +3,7 @@
 #include <string>
 #include <cstring>
 #include <fstream>
+#include <time.h>
 using namespace std;
 
 
@@ -40,10 +41,10 @@ void writebit(unsigned char res[], int &bitposition, int bit){
     bitposition++;
 }
 
-bool encode(string &inputpath, string &outputpath){
-    FILE* inputfile = fopen(inputpath.c_str(), "r");
+bool encode(const string &inputpath, const string &outputpath){
+    FILE* inputfile = fopen(inputpath.c_str(), "rb");
     if (inputfile == NULL) {
-        cout << "error with open file " << inputpath << endl;
+        cout << "Error with open file " << inputpath << endl;
         return false;
     }
     fseek(inputfile, 0, SEEK_END);
@@ -82,6 +83,8 @@ bool encode(string &inputpath, string &outputpath){
 
     int totalbits=0;
     int bitstofollow =0;
+
+    clock_t start = clock();
 
     for (int i = 0; i < len; i++){
         unsigned char symbol  = text[i];
@@ -132,23 +135,50 @@ bool encode(string &inputpath, string &outputpath){
             writebit(encoded, totalbits, 0);
         }
     }
+    clock_t end = clock();
 
     int compressedbytes = (totalbits + 7) / 8;
 
-    FILE* outputfile = fopen(outputpath.c_str(), "w");
+    FILE* outputfile = fopen(outputpath.c_str(), "wb");
     if (outputfile == NULL) {
-        cout << "error with create file " << outputpath << endl;
+        cout << "Error with create file " << outputpath << endl;
         delete[] encoded;
         return false;
     }
 
-    fwrite(chastot, sizeof(int), 256, outputfile);
+    int count = 0;
+    for (int i = 0; i < 256; i++) {
+        if (chastot[i] > 0){
+            count++;
+        }
+    }
+    fwrite(&count, sizeof(int), 1, outputfile);
+
+    for (int i = 0; i < 256; i++) {
+        if (chastot[i] > 0) {
+            unsigned char symbol = i;
+            fwrite(&symbol, 1, 1, outputfile);
+            fwrite(&chastot[i], sizeof(int), 1, outputfile);
+        }
+    }
+
+
     fwrite(&len, sizeof(int), 1, outputfile);
     fwrite(encoded, 1, compressedbytes, outputfile);
 
     fclose(outputfile);
     delete[] encoded;
 
+    int newheadersize = sizeof(int) + count * (1 + sizeof(int)) + sizeof(int);
+    int totalcompressed = newheadersize + compressedbytes;
+    double timesec = double(end-start)/CLOCKS_PER_SEC;
+
+
+
+    cout << "Size before encode: "<< len << " byte" <<  endl;
+    cout << "Encoded file: "<< totalcompressed <<  " byte" << endl;
+    cout << "Percent of encoded: " << ((double)totalcompressed/ len*100)<< " %" << endl;
+    cout << "Spend time: " << timesec << " sec" << endl;
     return true;
 }
 
@@ -165,22 +195,37 @@ int readbit(unsigned char text[], int bitposition, int overallbits) {
 
 
 
-bool decode(string &inputpath, string &outputpath){
-    FILE* inputfile = fopen(inputpath.c_str(), "r");
+bool decode(const string &inputpath, const string &outputpath){
+    FILE* inputfile = fopen(inputpath.c_str(), "rb");
     if (inputfile == NULL) {
-        cout << "error with open file " << inputpath << endl;
+        cout << "Error with open file " << inputpath << endl;
         return false;
     }
     int chastot[256];
+    for (int i = 0; i < 256; i++){
+        chastot[i] = 0;
+    }
+
+    int count;
+    fread(&count, sizeof(int), 1, inputfile);
+    for (int i = 0; i < count; i++) {
+        unsigned char symbol;
+        int chast;
+        fread(&symbol, 1, 1, inputfile);
+        fread(&chast, sizeof(int), 1, inputfile);
+        chastot[symbol] = chast;
+    }
+    
+
     int len;
-    fread(chastot, sizeof(int), 256, inputfile);
     fread(&len, sizeof(int), 1, inputfile);
 
     fseek(inputfile, 0, SEEK_END);
     int filesize = ftell(inputfile);
-    int headersize = 256 * sizeof(int) + sizeof(int);
+    int headersize = sizeof(int) + count * (1 + sizeof(int)) + sizeof(int);
     int datasize = filesize - headersize;
     fseek(inputfile, headersize, SEEK_SET);
+
     unsigned char *inputdata = new unsigned char[datasize];
     fread(inputdata, 1, datasize, inputfile);
     fclose(inputfile);
@@ -210,6 +255,8 @@ bool decode(string &inputpath, string &outputpath){
 
     int bindex = 32;
     string result = "";
+
+    clock_t start = clock();
     for (int i = 0; i < len; i++){
         unsigned long long range = h - l + 1;
         unsigned long long symbolpos = ((value - l + 1) * overall-1) / range;
@@ -253,76 +300,53 @@ bool decode(string &inputpath, string &outputpath){
             }
         }
     }
-    FILE* outputfile = fopen(outputpath.c_str(), "w");
+    clock_t end = clock();
+    FILE* outputfile = fopen(outputpath.c_str(), "wb");
     if (outputfile == NULL) {
-        cout << "error with create file " << outputpath << endl;
+        cout << "Error with create file " << outputpath << endl;
         delete[] inputdata;
         return false;
     }
     fwrite(result.c_str(), 1, result.length(), outputfile);
     fclose(outputfile);
     delete[] inputdata;
+
+    double timesec = double(end-start) / CLOCKS_PER_SEC;
+    cout << "Decoded: " << result.length()  << " byte" << endl;
+    cout << "Spend time: " << timesec <<  " sec" << endl;
+
+
+
     return true;
 }
 
 
 int main(){
-    string input = "testinput.txt";
-    string compressed = "testcompressed.bin";
-    string restored = "testrestored.txt";
+    int mode=0;
+    while (mode != 1 && mode != 2){
+        cout << "Select work mode(1 - encode , 2 - decode)"<< endl;
+        cout << "Mode: ";
+        cin >> mode;
+        cin.ignore(10000, '\n');
+        if(mode != 1 && mode !=2){
+            cout << "Wrong mode , try again" << endl;
+        }
+    }
+    char inputname[300];
+    char outputname[300];
+    cout << "Enter file name: ";
+    cin.getline(inputname, 300);
 
-    FILE* f = fopen(input.c_str(), "w");
-    fprintf(f, "hello world hello world hello world test compression algorithm");
-    fclose(f);
-
-    if (!encode(input, compressed)) {
-        cout << "encode failed" << endl;
-        return 1;
+    if (mode == 1) {
+        strcpy(outputname, inputname);
+        strcat(outputname, ".bin");
+        encode(inputname, outputname);
+    }
+    else {
+        strcpy(outputname, inputname);
+        strcat(outputname, "_restored.txt");
+        decode(inputname, outputname);
     }
 
-    if (!decode(compressed, restored)) {
-        cout << "decode failed" << endl;
-        return 1;
-    }
-
-
-    FILE* f1 = fopen(input.c_str(), "r");
-    if (f1 == NULL){
-        cout << "error opening file" << endl;
-        return 1;
-    }
-    fseek(f1,0,SEEK_END);
-    
-    FILE* f2 = fopen(compressed.c_str(), "r");
-        if (f2 == NULL){
-        cout << "error opening compressed file" << endl;
-        return 1;
-    }
-
-    fseek(f2, 0, SEEK_END);
-
-
-    FILE* f3 = fopen(restored.c_str(), "r");
-    if (f3 == NULL){
-        cout << "error opening restored file" << endl;
-        return 1;
-    }
-    fseek(f3, 0, SEEK_END);
-
-
-    int size = ftell(f1);
-    int compressedsize = ftell(f2);
-    int restoredsize = ftell(f3);
-    int headersize = 256 * sizeof(int) + sizeof(int);
-    int textsize = compressedsize - headersize;
-
-    fclose(f1);
-    fclose(f2);
-    fclose(f3);
-    cout << "first size: "<<size << endl;
-    cout << "compressed size: "<<compressedsize << endl;
-    cout << "restored size: "<<restoredsize << endl;
-    cout << "header size: "<< headersize<< endl;
-    cout << "text size: " << textsize << endl;
     return 0;
 }
